@@ -2,6 +2,9 @@ package com.josebieco.talentsvocations.data;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.josebieco.talentsvocations.core.Activity;
+import com.josebieco.talentsvocations.core.ActivityPerk;
+import com.josebieco.talentsvocations.core.ActivityPerks;
 import com.josebieco.talentsvocations.core.TreeCategory;
 import org.junit.jupiter.api.Test;
 
@@ -39,6 +42,11 @@ class LangKeysTest {
                 keys.add("talentsvocations.class." + tree.id());
                 keys.add("talentsvocations.class." + tree.id() + ".desc");
             }
+        }
+        for (Activity activity : Activity.values()) keys.add(activity.nameKey());
+        for (ActivityPerk perk : ActivityPerks.all()) {
+            keys.add(ActivityPerks.nameKey(perk));
+            keys.add(ActivityPerks.nameKey(perk) + ".desc");
         }
         return keys;
     }

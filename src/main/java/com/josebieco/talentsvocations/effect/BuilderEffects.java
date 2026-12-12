@@ -1,6 +1,8 @@
 package com.josebieco.talentsvocations.effect;
 
 import com.josebieco.talentsvocations.TalentsVocations;
+import com.josebieco.talentsvocations.core.Activity;
+import com.josebieco.talentsvocations.core.ActivityPerk.Stat;
 import com.josebieco.talentsvocations.core.formula.BuilderFormulas;
 import com.josebieco.talentsvocations.core.formula.HookFormulas;
 import com.josebieco.talentsvocations.effect.loot.TalentLootModifier;
@@ -134,10 +136,13 @@ public final class BuilderEffects {
         boolean torch = item == Items.TORCH || item == Items.SOUL_TORCH || item == Items.COPPER_TORCH;
         int thrifty = cheap ? Talents.level(player, "builder_thrifty") : 0;
         int torchLvl = torch ? Talents.level(player, "builder_torch") : 0;
-        if (thrifty <= 0 && torchLvl <= 0) return;
+        double thriftyHand = ActivityEffects.stat(player, Activity.BUILDING, Stat.BLOCK_REFUND);
+        if (thrifty <= 0 && torchLvl <= 0 && thriftyHand <= 0) return;
         double chance = BuilderFormulas.refundChance(
                 cheap, thrifty, thrifty > 0 ? Talents.value(player, "builder_thrifty", "per_level") : 0,
                 torch, torchLvl, torchLvl > 0 ? Talents.value(player, "builder_torch", "per_level") : 0);
+        // Bônus de Construção: um piso de chance em qualquer bloco; não soma com o Construtor.
+        chance = Math.max(chance, thriftyHand);
         if (player.getRandom().nextDouble() >= chance) return;
         giveBack(player, use.hand(), held.copyWithCount(1));
     }

@@ -1,6 +1,7 @@
 package com.josebieco.talentsvocations.server;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -39,6 +40,15 @@ public final class DebugCommands {
                 .then(Commands.literal("secondary").then(Commands.argument("id", StringArgumentType.word()).executes(ctx ->
                         reply(ctx, "secondary -> " + TalentActions.changeClass(ctx.getSource().getPlayerOrException(),
                                 ClassSlot.SECONDARY, StringArgumentType.getString(ctx, "id"))))))
+                .then(Commands.literal("activity").then(Commands.argument("id", StringArgumentType.word())
+                        .then(Commands.argument("xp", IntegerArgumentType.integer(0)).executes(ctx -> {
+                            String id = StringArgumentType.getString(ctx, "id");
+                            int xp = IntegerArgumentType.getInteger(ctx, "xp");
+                            ServerPlayer player = ctx.getSource().getPlayerOrException();
+                            SkillAccess.get(player).ifPresent(d -> d.setActivityXp(id, xp));
+                            TalentActions.sync(player);
+                            return reply(ctx, "activity " + id + " -> " + xp + " xp");
+                        }))))
                 .then(Commands.literal("info").executes(ctx -> reply(ctx, "ok")))));
     }
 

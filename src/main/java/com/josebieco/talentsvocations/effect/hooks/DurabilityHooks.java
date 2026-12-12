@@ -3,6 +3,7 @@ package com.josebieco.talentsvocations.effect.hooks;
 import com.josebieco.talentsvocations.Config;
 import com.josebieco.talentsvocations.core.formula.HookFormulas;
 import com.josebieco.talentsvocations.core.formula.StackingFormulas;
+import com.josebieco.talentsvocations.effect.ActivityEffects;
 import com.josebieco.talentsvocations.effect.BuilderEffects;
 import com.josebieco.talentsvocations.effect.Talents;
 import com.josebieco.talentsvocations.effect.pet.PetOwnership;
@@ -51,7 +52,10 @@ public final class DurabilityHooks {
     /** Pontos de dano que de fato serão aplicados (cada ponto pode ser poupado, como Inquebrável). */
     public static int adjustDamage(ServerPlayer player, ItemStack stack, int amount) {
         if (amount <= 0) return amount;
-        return adjust(player, nodesFor(player, stack), amount);
+        int kept = adjust(player, nodesFor(player, stack), amount);
+        // Opções de atividade (ferramenta da atividade): rolagem própria, com o mesmo teto.
+        double activity = Math.min(ActivityEffects.toolSave(player, stack), Config.DURABILITY_SAVE_CAP.get());
+        return HookFormulas.keptDamage(kept, activity, player.getRandom()::nextDouble);
     }
 
     /**

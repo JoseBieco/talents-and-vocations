@@ -1,6 +1,8 @@
 package com.josebieco.talentsvocations.effect;
 
 import com.josebieco.talentsvocations.capability.SkillAccess;
+import com.josebieco.talentsvocations.core.Activity;
+import com.josebieco.talentsvocations.core.ActivityRules;
 import com.josebieco.talentsvocations.core.SkillView;
 import com.josebieco.talentsvocations.core.TalentNode;
 import com.josebieco.talentsvocations.core.TalentRegistry;
@@ -34,6 +36,20 @@ public final class Talents {
         return SkillAccess.get(player)
                 .map(data -> TalentRules.effectiveLevel(data, TalentRegistries.server(), nodeId))
                 .orElse(0);
+    }
+
+    /** Se o jogador escolheu a opção {@code option} no marco {@code milestone} da atividade (lê o estado sincronizado no cliente). */
+    public static boolean perk(Player player, Activity activity, int milestone, int option) {
+        return activityChoice(player, ActivityRules.choiceKey(activity, milestone)) == option;
+    }
+
+    /** Opção escolhida no marco (chave "atividade_marco"), -1 se nenhuma. Funciona nos dois lados. */
+    public static int activityChoice(Player player, String key) {
+        if (player.level().isClientSide()) {
+            Supplier<SkillView> view = clientView;
+            return view != null ? view.get().activityChoice(key) : -1;
+        }
+        return SkillAccess.get(player).map(data -> data.getActivityChoice(key)).orElse(-1);
     }
 
     /** Recarga persistida em PlayerSkillData (servidor); livre quando o game time já passou do limite. */

@@ -3,6 +3,11 @@ package com.josebieco.talentsvocations.server;
 import com.josebieco.talentsvocations.Config;
 import com.josebieco.talentsvocations.capability.PlayerSkillData;
 import com.josebieco.talentsvocations.capability.SkillAccess;
+import com.josebieco.talentsvocations.core.Activity;
+import com.josebieco.talentsvocations.effect.ActivityEffects;
+import com.josebieco.talentsvocations.core.ActivityPerks;
+import com.josebieco.talentsvocations.core.ActivityPerk;
+import com.josebieco.talentsvocations.core.ActivityRules;
 import com.josebieco.talentsvocations.core.ClassSlot;
 import com.josebieco.talentsvocations.core.CostMode;
 import com.josebieco.talentsvocations.core.EconomySettings;
@@ -75,6 +80,48 @@ public final class TalentActions {
         }
         sync(player);
         return check;
+    }
+
+    /** Soma XP à barra da atividade (com os bônus de XP escolhidos) e dispara os bônus "a cada ação". */
+    public static void gainActivityXp(ServerPlayer player, Activity activity, int base) {
+        ActivityEffects.onAction(player, activity);
+        SkillAccess.get(player).ifPresent(data -> {
+            double boost = ActivityPerks.stat(activity, ActivityPerk.Stat.XP_BOOST, data::getActivityChoice);
+            int before = data.getActivityXp(activity.id());
+            int after = ActivityRules.addXp(before, base, 1 + boost);
+            if (after == before) return;
+            data.setActivityXp(activity.id(), after);
+            // shortcut: reenvia o estado inteiro a cada ganho; se pesar na rede, mandar só as barras ou agrupar por tick.
+            sync(player);
+        });
+    }
+
+    public static void chooseActivityPerk(ServerPlayer player, String activityId, int milestone, int option) {
+        Activity activity = Activity.byId(activityId).orElse(null);
+        if (activity != null) {
+            SkillAccess.get(player).ifPresent(data -> {
+                String key = ActivityRules.choiceKey(activity, milestone);
+                int level = ActivityRules.level(data.getActivityXp(activity.id()));
+                if (ActivityRules.canChoose(level, milestone, data.getActivityChoice(key) >= 0, option)) {
+                    data.setActivityChoice(key, option);
+                    AttributeSync.apply(player);
+                }
+            });
+        }
+        sync(player);
+    }
+
+    /** Zera XP e escolhas da atividade, cobrando {@link ActivityRules#RESET_COST_LEVELS} níveis vanilla. */
+    public static void resetActivity(ServerPlayer player, String activityId) {
+        Activity activity = Activity.byId(activityId).orElse(null);
+        if (activity != null && player.experienceLevel >= ActivityRules.RESET_COST_LEVELS) {
+            SkillAccess.get(player).filter(data -> data.getActivityXp(activity.id()) > 0).ifPresent(data -> {
+                player.giveExperienceLevels(-ActivityRules.RESET_COST_LEVELS);
+                data.resetActivity(activity.id());
+                AttributeSync.apply(player);
+            });
+        }
+        sync(player);
     }
 
     public static EconomySettings economy() {

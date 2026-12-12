@@ -1,6 +1,9 @@
 package com.josebieco.talentsvocations.effect.hooks;
 
 import com.josebieco.talentsvocations.core.formula.ArtisanFormulas;
+import com.josebieco.talentsvocations.core.Activity;
+import com.josebieco.talentsvocations.core.ActivityPerk.Stat;
+import com.josebieco.talentsvocations.effect.ActivityEffects;
 import com.josebieco.talentsvocations.effect.Talents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -25,10 +28,14 @@ public final class TradeHooks {
     public static void applyDiscount(Villager villager, Player player) {
         if (villager.level().isClientSide() || !(player instanceof ServerPlayer)) return;
         int level = Talents.level(player, "artisan_trade");
-        if (level <= 0) return;
-        double per = Talents.value(player, "artisan_trade", "per_level");
+        double loyal = ActivityEffects.stat(player, Activity.TRADING, Stat.TRADE_DISCOUNT);
+        if (level <= 0 && loyal <= 0) return;
+        double per = level > 0 ? Talents.value(player, "artisan_trade", "per_level") : 0;
         for (MerchantOffer offer : villager.getOffers()) {
-            int discount = ArtisanFormulas.tradeDiscount(offer.getBaseCostA().getCount(), level, per);
+            int base = offer.getBaseCostA().getCount();
+            int discount = level > 0 ? ArtisanFormulas.tradeDiscount(base, level, per) : 0;
+            // Bônus de Comércio: mais uma fração do preço base.
+            if (loyal > 0) discount += (int) Math.round(base * loyal);
             if (discount > 0) offer.addToSpecialPriceDiff(-discount);
         }
     }
