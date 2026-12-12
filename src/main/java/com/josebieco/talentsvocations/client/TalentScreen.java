@@ -2,12 +2,15 @@ package com.josebieco.talentsvocations.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.josebieco.talentsvocations.capability.PlayerSkillData;
+import com.josebieco.talentsvocations.client.ui.ActivityView;
 import com.josebieco.talentsvocations.client.ui.NodeDetailPanel;
 import com.josebieco.talentsvocations.client.ui.TreeView;
 import com.josebieco.talentsvocations.client.ui.VanillaGui;
 import com.josebieco.talentsvocations.core.*;
 import com.josebieco.talentsvocations.data.TalentRegistries;
 import com.josebieco.talentsvocations.network.C2SBuyNode;
+import com.josebieco.talentsvocations.network.C2SChooseActivityPerk;
+import com.josebieco.talentsvocations.network.C2SResetActivity;
 import com.josebieco.talentsvocations.network.C2SConvertXp;
 import com.josebieco.talentsvocations.network.ModNetwork;
 import net.minecraft.ChatFormatting;
@@ -31,8 +34,8 @@ import java.util.List;
 /** Tela de talentos no estilo Conquistas: abas, árvore arrastável, painel de detalhes e rodapé de conversão. */
 public class TalentScreen extends Screen {
 
-    /** Abas: Árvore Comum, classe principal e classe secundária. */
-    public enum Tab { COMMON, PRIMARY, SECONDARY }
+    /** Abas: Árvore Comum, classe principal, classe secundária e barras de atividade. */
+    public enum Tab { COMMON, PRIMARY, SECONDARY, ACTIVITIES }
 
     private static final int MAX_W = 400;
     private static final int MAX_H = 225;
@@ -55,6 +58,10 @@ public class TalentScreen extends Screen {
     private final ItemStack commonIcon = new ItemStack(Items.SHIELD);
     private final ItemStack noClassIcon = new ItemStack(Items.COMPASS);
     private final ItemStack noSecondaryIcon = new ItemStack(Items.BOOK);
+    private final ItemStack activitiesIcon = new ItemStack(Items.EXPERIENCE_BOTTLE);
+    /** Sobrevive aos rebuilds do sync (mantém a atividade aberta e as confirmações). */
+    private final ActivityView activities = new ActivityView();
+    private @Nullable Button resetButton;
 
     private Tab tab = Tab.COMMON;
     private @Nullable String selectedId;
@@ -90,7 +97,10 @@ public class TalentScreen extends Screen {
 
     /** Mostra a aba pedida (a seleção de nó é limpa ao mudar de aba). */
     public void openTab(Tab target) {
-        if (tab != target) selectedId = null;
+        if (tab != target) {
+            selectedId = null;
+            activities.close();
+        }
         tab = target;
         if (width > 0) rebuildWidgets();
     }
@@ -113,6 +123,7 @@ public class TalentScreen extends Screen {
                 case ACTIVE, FROZEN -> classTree(data.getSecondaryClass());
                 default -> null;
             };
+            case ACTIVITIES -> null;
         };
     }
 
@@ -132,28 +143,24 @@ public class TalentScreen extends Screen {
         EconomySettings economy = ClientTalentState.economy();
         LocalPlayer player = minecraft.player;
 
-        // A TreeView sobrevive aos rebuilds do sync (mantém o arrastar); só é recriada se o tamanho mudou.
-        String bounds = treeX + "," + treeY + "," + treeW + "," + treeH;
-        if (treeView == null || !bounds.equals(treeViewBounds)) {
-            treeView = new TreeView(treeX, treeY, treeW, treeH);
-            treeViewBounds = bounds;
-            shownTree = null;
-        }
-        if (tree != null && tree != shownTree) treeView.setTree(tree);
-        shownTree = tree;
-        treeView.reclamp();
-
-        NodeDetailPanel previousPanel = panel;
-        panel = new NodeDetailPanel(panelX(), treeY - 1, PANEL_W, treeH + 2);
-        panel.keepScrollFrom(previousPanel);
-        addRenderableWidget(panel.buyButton());
-
         TreeCategory primary = classTree(data.getPrimaryClass());
         classIcon = primary == null ? noClassIcon : rootIcon(primary, noClassIcon);
         TreeCategory secondary = classTree(data.getSecondaryClass());
         secondaryIcon = secondary == null ? noSecondaryIcon : rootIcon(secondary, noSecondaryIcon);
 
-        boolean changeClass = tab != Tab.COMMON && tree != null;
+        resetButton = null;
+        if (tab == Tab.ACTIVITIES) {
+            panel = null;
+            activities.setBounds(treeX, treeY, panelX() + PANEL_W - treeX - 1, treeH);
+            if (activities.open() != null) {
+                initActivityButtons(player);
+                return;
+            }
+        } else {
+            initTree(tree);
+        }
+
+        boolean changeClass = tab != Tab.COMMON && tab != Tab.ACTIVITIES && tree != null;
         int buttons = changeClass ? 3 : 2;
         int rowW = winW - 2 * MARGIN;
         int bw = (rowW - GAP * (buttons - 1)) / buttons;
@@ -182,6 +189,66 @@ public class TalentScreen extends Screen {
             int w = Math.min(120, treeW - 2 * GAP);
             addRenderableWidget(Button.builder(Component.translatable(key), b -> openClassScreen())
                     .bounds(treeX + (treeW - w) / 2, treeY + treeH / 2 + 4, w, BUTTON_H).build());
+        }
+    }
+
+    private void initTree(@Nullable TreeCategory tree) {
+        // A TreeView sobrevive aos rebuilds do sync (mantém o arrastar); só é recriada se o tamanho mudou.
+        String bounds = treeX + "," + treeY + "," + treeW + "," + treeH;
+        if (treeView == null || !bounds.equals(treeViewBounds)) {
+            treeView = new TreeView(treeX, treeY, treeW, treeH);
+            treeViewBounds = bounds;
+            shownTree = null;
+        }
+        if (tree != null && tree != shownTree) treeView.setTree(tree);
+        shownTree = tree;
+        treeView.reclamp();
+
+        NodeDetailPanel previousPanel = panel;
+        panel = new NodeDetailPanel(panelX(), treeY - 1, PANEL_W, treeH + 2);
+        panel.keepScrollFrom(previousPanel);
+        addRenderableWidget(panel.buyButton());
+    }
+
+    /** Rodapé do detalhe de uma atividade: Voltar e Zerar barra (custa níveis vanilla, confirmação em dois cliques). */
+    private void initActivityButtons(@Nullable LocalPlayer player) {
+        int bw = (winW - 2 * MARGIN - GAP) / 2;
+        int by = top + winH - MARGIN - BUTTON_H;
+        int bx = left + MARGIN;
+        addRenderableWidget(Button.builder(Component.translatable("gui.talentsvocations.back"), b -> {
+            activities.close();
+            rebuildWidgets();
+        }).bounds(bx, by, bw, BUTTON_H).build());
+        resetButton = Button.builder(resetLabel(), b -> onReset()).bounds(bx + bw + GAP, by, bw, BUTTON_H).build();
+        resetButton.active = canReset(player);
+        addRenderableWidget(resetButton);
+    }
+
+    private boolean canReset(@Nullable LocalPlayer player) {
+        Activity open = activities.open();
+        return open != null && player != null && player.experienceLevel >= ActivityRules.RESET_COST_LEVELS
+                && ClientTalentState.data().getActivityXp(open.id()) > 0;
+    }
+
+    private Component resetLabel() {
+        if (activities.resetArmed()) return Component.translatable("gui.talentsvocations.activity.reset_confirm").withStyle(ChatFormatting.RED);
+        return Component.translatable("gui.talentsvocations.activity.reset", ActivityRules.RESET_COST_LEVELS);
+    }
+
+    private void onReset() {
+        Activity open = activities.open();
+        if (open == null || !canReset(minecraft.player)) return;
+        if (activities.clickReset()) ModNetwork.sendToServer(new C2SResetActivity(open.id()));
+        if (resetButton != null) resetButton.setMessage(resetLabel());
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        activities.tick();
+        if (resetButton != null) {
+            resetButton.setMessage(resetLabel());
+            resetButton.active = canReset(minecraft.player);
         }
     }
 
@@ -236,6 +303,7 @@ public class TalentScreen extends Screen {
             case COMMON -> "gui.talentsvocations.tab.common";
             case PRIMARY -> "gui.talentsvocations.tab.primary";
             case SECONDARY -> "gui.talentsvocations.tab.secondary";
+            case ACTIVITIES -> "gui.talentsvocations.tab.activities";
         });
     }
 
@@ -261,7 +329,7 @@ public class TalentScreen extends Screen {
         lines.add(tabName(hovered).getVisualOrderText());
         PlayerSkillData data = ClientTalentState.data();
         TreeCategory tree = switch (hovered) {
-            case COMMON -> null;
+            case COMMON, ACTIVITIES -> null;
             case PRIMARY -> classTree(data.getPrimaryClass());
             case SECONDARY -> switch (secondaryState()) {
                 case ACTIVE, FROZEN -> classTree(data.getSecondaryClass());
@@ -290,6 +358,16 @@ public class TalentScreen extends Screen {
         g.text(font, Component.translatable("gui.talentsvocations.title.tree", treeName(tree)), left + MARGIN + 1, top + 6, COLOR_TITLE, false);
         Component status = Component.translatable("gui.talentsvocations.status", data.getAvailablePoints(), player == null ? 0 : player.experienceLevel);
         g.text(font, status, left + winW - MARGIN - 1 - font.width(status), top + 6, COLOR_TITLE, false);
+
+        if (tab == Tab.ACTIVITIES) {
+            activities.render(g, data, mouseX, mouseY);
+            drawXpBar(g, player);
+            super.extractRenderState(g, mouseX, mouseY, a);
+            int hoveredTab = tabAt(mouseX, mouseY);
+            List<FormattedCharSequence> tip = hoveredTab >= 0 ? tabTooltip(Tab.values()[hoveredTab]) : activities.tooltip(data, mouseX, mouseY);
+            if (tip != null) g.setTooltipForNextFrame(font, tip, mouseX, mouseY);
+            return;
+        }
 
         VanillaGui.insetPanel(g, treeX - 1, treeY - 1, treeW + 2, treeH + 2);
         TalentNode selected = selectedId == null ? null : registry.get(selectedId).orElse(null);
@@ -340,6 +418,7 @@ public class TalentScreen extends Screen {
             case COMMON -> commonIcon;
             case PRIMARY -> classIcon;
             case SECONDARY -> secondaryIcon;
+            case ACTIVITIES -> activitiesIcon;
         };
         g.fakeItem(icon, tx + 6, ty + 9);
     }
@@ -386,6 +465,14 @@ public class TalentScreen extends Screen {
             openTab(Tab.values()[clickedTab]);
             return true;
         }
+        if (tab == Tab.ACTIVITIES) {
+            if (!activities.contains(event.x(), event.y())) return false;
+            boolean wasGrid = activities.open() == null;
+            ActivityView.Pick pick = activities.click(ClientTalentState.data(), event.x(), event.y());
+            if (pick != null) ModNetwork.sendToServer(new C2SChooseActivityPerk(pick.activity().id(), pick.milestone(), pick.option()));
+            if (wasGrid && activities.open() != null) rebuildWidgets();
+            return true;
+        }
         if (treeView == null || visibleTree() == null || !treeView.contains(event.x(), event.y())) return false;
 
         draggingTree = true;
@@ -409,6 +496,7 @@ public class TalentScreen extends Screen {
     /** Roda do mouse: zoom sobre a árvore, rolagem sobre o painel de detalhes. */
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (tab == Tab.ACTIVITIES && scrollY != 0 && activities.contains(mouseX, mouseY) && activities.scroll(scrollY)) return true;
         if (scrollY != 0 && treeView != null && visibleTree() != null && treeView.contains(mouseX, mouseY)) {
             treeView.zoom(scrollY > 0 ? 1 : -1, mouseX, mouseY);
             return true;

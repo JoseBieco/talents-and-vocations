@@ -2,6 +2,10 @@ package com.josebieco.talentsvocations.effect;
 
 import com.josebieco.talentsvocations.TalentsVocations;
 import com.josebieco.talentsvocations.capability.SkillAccess;
+import com.josebieco.talentsvocations.capability.PlayerSkillData;
+import com.josebieco.talentsvocations.core.ActivityPerk;
+import com.josebieco.talentsvocations.core.ActivityPerks;
+import com.josebieco.talentsvocations.core.ActivityRules;
 import com.josebieco.talentsvocations.core.AttributeBonuses;
 import com.josebieco.talentsvocations.data.TalentRegistries;
 import net.minecraft.core.Holder;
@@ -49,8 +53,23 @@ public final class AttributeSync {
                     instance.addPermanentModifier(new AttributeModifier(id, bonus.amount(), operation(bonus.op())));
                 }
             }
+            applyActivityPerks(player, data);
         });
         if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
+    }
+
+    /** Opções de atividade com atributo: id {@code talentsvocations:activity_<chave>}, removido se não está escolhida. */
+    private static void applyActivityPerks(ServerPlayer player, PlayerSkillData data) {
+        for (ActivityPerk perk : ActivityPerks.all()) {
+            if (!(perk.effect() instanceof ActivityPerk.AttributeBonus bonus)) continue;
+            AttributeInstance instance = player.getAttribute(holder(bonus.attribute()));
+            if (instance == null) continue;
+            Identifier id = Identifier.fromNamespaceAndPath(TalentsVocations.MODID, "activity_" + perk.key());
+            instance.removeModifier(id);
+            if (data.getActivityChoice(ActivityRules.choiceKey(perk.activity(), perk.milestone())) == perk.option()) {
+                instance.addPermanentModifier(new AttributeModifier(id, bonus.value(), operation(bonus.op())));
+            }
+        }
     }
 
     /** Chamado a cada tick do jogador: só reaplica se o contexto mudou. */
@@ -97,6 +116,7 @@ public final class AttributeSync {
             case LUCK -> Attributes.LUCK;
             case BLOCK_INTERACTION_RANGE -> Attributes.BLOCK_INTERACTION_RANGE;
             case SNEAKING_SPEED -> Attributes.SNEAKING_SPEED;
+            case ATTACK_DAMAGE -> Attributes.ATTACK_DAMAGE;
         };
     }
 

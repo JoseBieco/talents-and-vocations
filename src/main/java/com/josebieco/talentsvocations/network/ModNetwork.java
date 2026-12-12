@@ -12,7 +12,7 @@ public final class ModNetwork {
 
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(Identifier.fromNamespaceAndPath(TalentsVocations.MODID, "main"))
-            .networkProtocolVersion(3)
+            .networkProtocolVersion(4)
             .simpleChannel();
 
     private ModNetwork() {}
@@ -27,6 +27,12 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(C2SChangeClass.class, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(C2SChangeClass::encode).decoder(C2SChangeClass::decode)
                 .consumerMainThread(C2SChangeClass::handle).add();
+        CHANNEL.messageBuilder(C2SChooseActivityPerk.class, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(C2SChooseActivityPerk::encode).decoder(C2SChooseActivityPerk::decode)
+                .consumerMainThread(C2SChooseActivityPerk::handle).add();
+        CHANNEL.messageBuilder(C2SResetActivity.class, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(C2SResetActivity::encode).decoder(C2SResetActivity::decode)
+                .consumerMainThread(C2SResetActivity::handle).add();
         CHANNEL.messageBuilder(S2CSyncPlayer.class, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(S2CSyncPlayer::encode).decoder(S2CSyncPlayer::decode)
                 .consumerMainThread(S2CSyncPlayer::handle).add();

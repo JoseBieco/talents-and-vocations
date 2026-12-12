@@ -1,6 +1,9 @@
 package com.josebieco.talentsvocations.effect.hooks;
 
 import com.josebieco.talentsvocations.core.formula.ArtisanFormulas;
+import com.josebieco.talentsvocations.core.Activity;
+import com.josebieco.talentsvocations.core.ActivityPerk.Stat;
+import com.josebieco.talentsvocations.effect.ActivityEffects;
 import com.josebieco.talentsvocations.effect.Talents;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.player.Player;
@@ -28,7 +31,8 @@ public final class AnvilHooks {
         int rename = Talents.level(player, "artisan_rename");
         int frugal = Talents.level(player, "artisan_frugal");
         int master = Talents.level(player, "artisan_master");
-        if (repair <= 0 && rename <= 0 && frugal <= 0 && master <= 0) return;
+        double lightHammer = ActivityEffects.stat(player, Activity.ENCHANTING, Stat.ANVIL_DISCOUNT);
+        if (repair <= 0 && rename <= 0 && frugal <= 0 && master <= 0 && lightHammer <= 0) return;
 
         ItemStack input = menu.getSlot(AnvilMenu.INPUT_SLOT).getItem();
         ItemStack addition = menu.getSlot(AnvilMenu.ADDITIONAL_SLOT).getItem();
@@ -68,6 +72,9 @@ public final class AnvilHooks {
                 changed = true;
             }
         }
+
+        // (5) Bônus de Encantamento (Martelo Leve, Bigorna Gasta): desconto no custo final.
+        if (lightHammer > 0) newCost = Math.max(1, (int) Math.round(newCost * (1 - Math.min(0.9, lightHammer))));
 
         if (newCost != cost) {
             menu.setMaximumCost(newCost);

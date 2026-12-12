@@ -20,6 +20,9 @@ class PlayerSkillDataTest {
         data.upgradeNode("miner_haste");
         data.upgradeNode("miner_fortune");
         data.setCooldownUntil("common_second_wind", 123456789L);
+        data.setActivityXp("mining", 321);
+        data.setActivityChoice("mining_10", 1);
+        data.visitBiome("minecraft:plains");
 
         CompoundTag tag = data.serializeNBT(null);
         PlayerSkillData copy = new PlayerSkillData();
@@ -34,6 +37,25 @@ class PlayerSkillDataTest {
         assertEquals(Map.of("common_health", 2, "miner_haste", 1, "miner_fortune", 1), copy.getUnlockedNodes());
         assertEquals(123456789L, copy.getCooldownUntil("common_second_wind"));
         assertEquals(0L, copy.getCooldownUntil("other"));
+        assertEquals(321, copy.getActivityXp("mining"));
+        assertEquals(1, copy.getActivityChoice("mining_10"));
+        assertEquals(-1, copy.getActivityChoice("combat_10"));
+        assertFalse(copy.visitBiome("minecraft:plains"), "bioma salvo conta como já visitado");
+        assertTrue(copy.visitBiome("minecraft:desert"));
+    }
+
+    @Test
+    void resetActivity_clearsOnlyThatActivity() {
+        PlayerSkillData data = new PlayerSkillData();
+        data.setActivityXp("mining", 100);
+        data.setActivityXp("fishing", 50);
+        data.setActivityChoice("mining_10", 0);
+        data.setActivityChoice("fishing_10", 1);
+        data.resetActivity("mining");
+        assertEquals(0, data.getActivityXp("mining"));
+        assertEquals(-1, data.getActivityChoice("mining_10"));
+        assertEquals(50, data.getActivityXp("fishing"));
+        assertEquals(1, data.getActivityChoice("fishing_10"));
     }
 
     @Test

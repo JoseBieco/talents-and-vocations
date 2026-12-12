@@ -14,4 +14,9 @@ public interface SkillView {
     int availablePoints();
 
     int rawLevel(String nodeId);
+
+    /** Opção escolhida no marco de atividade {@code key} (ActivityRules.choiceKey), ou -1. */
+    default int activityChoice(String key) {
+        return -1;
+    }
 }

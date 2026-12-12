@@ -239,6 +239,11 @@ public final class FarmerEffects {
         if (player.getRandom().nextDouble() >= HookFormulas.chance(twins, Talents.value(player, "farmer_twins", "per_level"))) return;
         int limit = (int) Talents.value(player, "farmer_twins", "chunk_limit");
         if (animalsInChunk(level, a.blockPosition()) >= limit) return;
+        spawnExtraBaby(level, a, b);
+    }
+
+    /** Filhote extra dos pais {@code a} e {@code b}, na posição de {@code a}. */
+    static void spawnExtraBaby(ServerLevel level, Animal a, Animal b) {
         AgeableMob extra = a.getBreedOffspring(level, b);
         if (extra == null) return;
         extra.setBaby(true);
