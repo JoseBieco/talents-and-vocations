@@ -1,0 +1,53 @@
+// Fabric: compila as fontes do common junto com as próprias, como os módulos forge e neoforge.
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.20-SNAPSHOT'
+}
+
+version = '3.0.0+mc26.3'
+group = 'com.josebieco.talentsvocations'
+base.archivesName = 'talentsvocations-fabric'
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+sourceSets.main {
+    java.srcDir '../common/src/main/java'
+    resources.srcDir '../common/src/main/resources'
+}
+
+loom {
+    accessWidenerPath = file('src/main/resources/talentsvocations.accesswidener')
+    runs {
+        configureEach {
+            runDir = '../run-fabric'
+        }
+        // Sobe o servidor, roda os game tests da Fabric API e encerra (como o runGameTestServer do Forge).
+        gameTestServer {
+            server()
+            vmArg '-Dfabric-api.gametest'
+            vmArg '-Dtalentsvocations.auditMixins=true'
+        }
+    }
+}
+
+dependencies {
+    minecraft 'com.mojang:minecraft:26.3'
+    implementation 'net.fabricmc:fabric-loader:0.20.1'
+    implementation 'net.fabricmc.fabric-api:fabric-api:0.170.0+26.3'
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+processResources {
+    // O AT é do Forge/NeoForge; no Fabric o equivalente é o access widener.
+    exclude 'META-INF/accesstransformer.cfg'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 25
+}

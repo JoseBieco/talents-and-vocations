@@ -36,4 +36,9 @@ jobs:
       - name: Upload Release Asset
         uses: softprops/action-gh-release@v2
         with:
-          files: build/libs/*.jar
+          # Um jar por loader; o common.jar não é um mod sozinho.
+          files: |
+            forge/build/libs/talentsvocations-forge-*.jar
+            neoforge/build/libs/talentsvocations-neoforge-*.jar
+            fabric/build/libs/talentsvocations-fabric-*.jar
+          fail_on_unmatched_files: true

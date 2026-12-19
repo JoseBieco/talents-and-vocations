@@ -1,0 +1,37 @@
+// Código comum a todos os loaders. Compila contra o Minecraft vanilla, então qualquer import de loader quebra o build.
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.151'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+neoForge {
+    neoFormVersion = '26.3-2'
+    // Mesmo arquivo que vai no jar do Forge/NeoForge (META-INF/accesstransformer.cfg).
+    accessTransformers.from('src/main/resources/META-INF/accesstransformer.cfg')
+    addModdingDependenciesTo(sourceSets.test)
+}
+
+repositories {
+    maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+    mavenCentral()
+}
+
+dependencies {
+    // Mixins são carregados pelo loader; aqui só as anotações para compilar.
+    compileOnly 'org.spongepowered:mixin:0.8.7'
+    compileOnly 'io.github.llamalad7:mixinextras-common:0.5.0'
+    compileOnly 'org.ow2.asm:asm:9.8'
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}

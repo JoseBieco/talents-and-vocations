@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.josebieco.talentsvocations.mixin.bridge",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "AnvilMenuBreakMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

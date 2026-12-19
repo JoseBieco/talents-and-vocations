@@ -1,0 +1,34 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="talentsvocations"
+version="3.0.0"
+displayName="Talents & Vocations"
+authors="José Bieco"
+
+description='''Talents & Vocations expande o late game do Minecraft adicionando árvores de habilidades. Converta XP em Pontos de Talento e personalize o seu jogo com classes como Minerador, Guerreiro e mais!'''
+
+[[mixins]]
+config="talentsvocations.mixins.json"
+
+[[mixins]]
+config="talentsvocations.bridge.mixins.json"
+
+[[accessTransformers]]
+file="META-INF/accesstransformer.cfg"
+
+[[dependencies.talentsvocations]]
+    modId="neoforge"
+    type="required"
+    versionRange="[26.3,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.talentsvocations]]
+    modId="minecraft"
+    type="required"
+    versionRange="[26.3,26.4)"
+    ordering="NONE"
+    side="BOTH"
