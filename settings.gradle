@@ -5,4 +5,4 @@ plugins {
 rootProject.name = 'talentsvocations'
 
 // common: código sem loader, compilado contra o Minecraft vanilla. Cada loader compila as fontes do common junto com as suas.
-include 'common', 'forge'
+include 'common', 'forge', 'neoforge'

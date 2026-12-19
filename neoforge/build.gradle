@@ -1,0 +1,58 @@
+// NeoForge: compila as fontes do common junto com as próprias, como o módulo forge.
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.151'
+}
+
+version = '3.0.0+mc26.3'
+group = 'com.josebieco.talentsvocations'
+base.archivesName = 'talentsvocations-neoforge'
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+sourceSets.main {
+    java.srcDir '../common/src/main/java'
+    resources.srcDir '../common/src/main/resources'
+}
+
+neoForge {
+    version = '26.3.0.119'
+    accessTransformers.from('../common/src/main/resources/META-INF/accesstransformer.cfg')
+    addModdingDependenciesTo(sourceSets.test)
+
+    runs {
+        configureEach {
+            gameDirectory = rootProject.layout.projectDirectory.dir('run-neoforge')
+        }
+        client { client() }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+        gameTestServer {
+            type = 'gameTestServer'
+            systemProperty 'talentsvocations.auditMixins', 'true'
+        }
+    }
+
+    mods {
+        talentsvocations { sourceSet sourceSets.main }
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
