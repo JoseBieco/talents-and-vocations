@@ -256,6 +256,7 @@ public final class ModEvents {
     }
 
     public static void post(TickEvent.ServerTickEvent.Post event) {
+        com.josebieco.talentsvocations.TalentsVocations.auditMixinsOnce();
         NextTick.onServerTick(event);
     }
 

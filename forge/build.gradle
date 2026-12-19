@@ -44,7 +44,9 @@ minecraft {
             args '--nogui'
         }
 
-        register('gameTestServer')
+        register('gameTestServer') {
+            systemProperty 'talentsvocations.auditMixins', 'true'
+        }
 
         register('data') {
             workingDir = rootProject.layout.projectDirectory.dir('run-data')
