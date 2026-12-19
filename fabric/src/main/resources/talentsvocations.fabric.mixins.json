@@ -1,0 +1,34 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.josebieco.talentsvocations.mixin.fabric",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "AbstractHorseMixin",
+    "AbstractVillagerMixin",
+    "AnimalMixin",
+    "BlockItemMixin",
+    "BlockMixin",
+    "BoneMealItemMixin",
+    "BowItemMixin",
+    "BrewingPotionSlotMixin",
+    "EnchantmentMenuLevelMixin",
+    "EntityMixin",
+    "FarmlandBlockMixin",
+    "FishingHookMixin",
+    "FurnaceResultSlotMixin",
+    "LivingEntityMixin",
+    "PhantomSpawnerMixin",
+    "PlayerMixin",
+    "ProjectileMixin",
+    "ResultSlotMixin",
+    "TamableAnimalMixin"
+  ],
+  "client": [
+    "client.FogRendererMixin",
+    "client.KeyboardInputMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

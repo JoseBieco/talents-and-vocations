@@ -1,0 +1,12 @@
+accessWidener v2 official
+# Mesmo conteúdo de common/src/main/resources/META-INF/accesstransformer.cfg (veja os motivos lá).
+accessible method net/minecraft/world/entity/projectile/arrow/AbstractArrow setPierceLevel (B)V
+accessible field net/minecraft/world/entity/projectile/FireworkRocketEntity lifetime I
+accessible method net/minecraft/world/item/CrossbowItem tryLoadProjectiles (Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;)Z
+accessible field net/minecraft/world/entity/projectile/arrow/SpectralArrow duration I
+accessible field net/minecraft/client/Minecraft rightClickDelay I
+accessible method net/minecraft/world/entity/npc/villager/Villager increaseMerchantCareer (Lnet/minecraft/server/level/ServerLevel;)V
+accessible method net/minecraft/world/inventory/EnchantmentMenu getEnchantmentList (Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/world/item/ItemStack;II)Ljava/util/List;
+accessible field net/minecraft/world/inventory/AnvilMenu repairItemCountCost I
+accessible field net/minecraft/world/inventory/AnvilMenu cost Lnet/minecraft/world/inventory/DataSlot;
+accessible field net/minecraft/client/player/ClientInput moveVector Lnet/minecraft/world/phys/Vec2;

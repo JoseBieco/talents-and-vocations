@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "talentsvocations",
+  "version": "3.0.0",
+  "name": "Talents & Vocations",
+  "description": "Talents & Vocations expande o late game do Minecraft adicionando árvores de habilidades. Converta XP em Pontos de Talento e personalize o seu jogo com classes como Minerador, Guerreiro e mais!",
+  "authors": ["José Bieco"],
+  "license": "All Rights Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.josebieco.talentsvocations.TalentsVocationsFabric"],
+    "client": ["com.josebieco.talentsvocations.client.TalentsVocationsFabricClient"]
+  },
+  "mixins": [
+    "talentsvocations.mixins.json",
+    "talentsvocations.bridge.mixins.json",
+    "talentsvocations.fabric.mixins.json"
+  ],
+  "accessWidener": "talentsvocations.accesswidener",
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
