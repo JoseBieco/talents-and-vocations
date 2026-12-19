@@ -84,16 +84,23 @@ public final class MinerEffects {
         event.setNewSpeed((float) (event.getNewSpeed() * multiplier));
     }
 
+    /**
+     * miner_ore_xp: XP de um minério quebrado por {@code player}. No Forge vem do BreakEvent; nos loaders sem XP no
+     * evento de quebra, do ponto onde o XP do bloco é solto (BlockDropsEvent no NeoForge, mixin no Fabric).
+     */
+    public static int oreXp(ServerPlayer player, BlockState state, int exp) {
+        int xpLevel = Talents.level(player, "miner_ore_xp");
+        if (xpLevel <= 0 || exp <= 0 || !state.is(CommonTags.ORES)) return exp;
+        return MinerFormulas.oreXp(exp, xpLevel, Talents.value(player, "miner_ore_xp", "per_level"));
+    }
+
     /** miner_ore_xp e miner_vein. */
     public static void onBlockBreak(BlockEvent.BreakEvent event) {
         if (!(event.getPlayer() instanceof ServerPlayer player)) return;
         BlockState state = event.getState();
         if (!state.is(CommonTags.ORES)) return;
 
-        int xpLevel = Talents.level(player, "miner_ore_xp");
-        if (xpLevel > 0 && event.getExpToDrop() > 0) {
-            event.setExpToDrop(MinerFormulas.oreXp(event.getExpToDrop(), xpLevel, Talents.value(player, "miner_ore_xp", "per_level")));
-        }
+        if (event.getExpToDrop() > 0) event.setExpToDrop(oreXp(player, state, event.getExpToDrop()));
 
         int veinLevel = Talents.level(player, "miner_vein");
         if (veinLevel > 0 && (player.isShiftKeyDown() || !Config.VEIN_REQUIRES_SNEAK.get()) && !event.getResult().isDenied()) {

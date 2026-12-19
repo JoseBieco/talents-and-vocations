@@ -1,5 +1,7 @@
 package com.josebieco.talentsvocations.network;
 
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.codec.StreamCodec;
 import com.josebieco.talentsvocations.client.ClientPacketHandlers;
 import net.minecraft.network.FriendlyByteBuf;
 
@@ -10,7 +12,11 @@ import java.util.List;
  * Visão Arcana: lista completa de encantamentos de cada linha (0–2) da mesa aberta no menu {@code containerId}.
  * Linha sem opção = lista vazia.
  */
-public record S2CEnchantInsight(int containerId, List<List<EnchantLine>> rows) {
+public record S2CEnchantInsight(int containerId, List<List<EnchantLine>> rows) implements CustomPacketPayload {
+
+    public static final Type<S2CEnchantInsight> TYPE = ModPackets.type("enchant_insight");
+    public static final StreamCodec<FriendlyByteBuf, S2CEnchantInsight> STREAM_CODEC = StreamCodec.ofMember(S2CEnchantInsight::encode, S2CEnchantInsight::decode);
+
 
     /** Um encantamento: id do registro ({@code minecraft:sharpness}) e nível. */
     public record EnchantLine(String enchantId, int level) {}
@@ -53,5 +59,10 @@ public record S2CEnchantInsight(int containerId, List<List<EnchantLine>> rows) {
 
     public static void handle(S2CEnchantInsight msg) {
         ClientPacketHandlers.enchantInsight(msg);
+    }
+
+    @Override
+    public Type<S2CEnchantInsight> type() {
+        return TYPE;
     }
 }
